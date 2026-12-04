@@ -57,12 +57,10 @@ def run(stackargs):
 
     # Add execgroup
     stack.add_execgroup("config0-hub:::jenkins::on_docker")
-    stack.add_substack("config0-hub:::config0_core::get_contents_host_file")
 
     # Initialize
     stack.init_variables()
     stack.init_execgroups()
-    stack.init_substacks()
 
     public_ip = _get_public_ip(stack)
     _private_key_hash = _get_private_key_hash(stack)
@@ -101,22 +99,5 @@ def run(stackargs):
         _publish_vars["private_key_b64"] = _private_key_hash
 
     stack.output_to_ui(_publish_vars)
-
-    # fetch and publish jenkins admin password
-    arguments = {
-        "remote_file": "/var/lib/jenkins/secrets/initialAdminPassword",
-        "key": "jenkins_password",
-        "hostname": stack.hostname,
-        "ssh_key_name": stack.ssh_key_name
-    }
-
-    human_description = "Publish jenkins admin init password"
-    inputargs = {
-        "arguments": arguments,
-        "automation_phase": "infrastructure",
-        "human_description": human_description
-    }
-
-    stack.get_contents_host_file.insert(display=True, **inputargs)
 
     return stack.get_results()

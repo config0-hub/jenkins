@@ -1,7 +1,9 @@
 # Jenkins Installation Stack
 
 ## Description
-This stack automates the installation of Jenkins on a pre-existing server using Ansible in a Docker container. It configures the server, publishes the Jenkins credentials, and makes them available for future use.
+This stack automates the installation of Jenkins on a pre-existing server using Ansible in a Docker container. It configures the server and publishes the Jenkins address and admin username.
+
+To read Jenkins's first admin password, log in to the server and run `sudo cat /var/lib/jenkins/secrets/initialAdminPassword`.
 
 ## Variables
 
@@ -17,9 +19,6 @@ This stack automates the installation of Jenkins on a pre-existing server using 
 |------|-------------|---------|
 
 ## Dependencies
-
-### Substacks
-- [config0-hub:::config0_core::get_contents_host_file](http://config0.http.redirects.s3-website-us-east-1.amazonaws.com/assets/stacks/config0-hub/config0_core/get_contents_host_file/default)
 
 ### Execgroups
 - [config0-hub:::jenkins::on_docker](http://config0.http.redirects.s3-website-us-east-1.amazonaws.com/assets/exec/groups/config0-hub/jenkins/on_docker/default)
