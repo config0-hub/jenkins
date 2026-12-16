@@ -7,7 +7,7 @@
   gather_facts: false
   tasks:
     - name: Install Python
-      raw: apt -y update && apt install -y python
+      raw: apt -y update && apt install -y python3
 
     - name: Install aptitude using apt
       apt: name=aptitude state=latest update_cache=yes force_apt_get=yes
@@ -16,24 +16,29 @@
       apt: name={{ item }} state=latest update_cache=yes
       loop: [ 'apt-transport-https', 'ca-certificates', 'curl', 'software-properties-common', 'python3-pip', 'virtualenv', 'python3-setuptools']
 
+    # Ubuntu 26.04's apt 3.2 has no apt-key, which the apt_key module needs:
+    # the key goes to a keyring file that the source names with signed-by.
     - name: Add Docker GPG apt Key
-      apt_key:
+      get_url:
         url: https://download.docker.com/linux/ubuntu/gpg
-        state: present
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
 
     - name: Add Docker Repository
       apt_repository:
-        repo: deb https://download.docker.com/linux/ubuntu focal stable
+        repo: deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu resolute stable
         state: present
 
     - name: Update apt and install docker-ce
       apt: update_cache=yes name=docker-ce state=latest
 
+    # Ubuntu 26.04's Python is externally managed (PEP 668), so pip3 refuses a
+    # system install; the module comes from the Ubuntu package.
     - name: Install Docker Module for Python
-      raw: pip3 install docker
+      apt: name=python3-docker state=latest
 
     - name: Install docker-compose
-      shell: curl -SL https://github.com/docker/compose/releases/download/v2.24.6/docker-compose-linux-x86_64 -o /usr/local/bin/docker-compose && chmod +x /usr/local/bin/docker-compose
+      shell: curl -SL https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-x86_64 -o /usr/local/bin/docker-compose && chmod +x /usr/local/bin/docker-compose
 
     - name: Ensure docker build directory
       file:
