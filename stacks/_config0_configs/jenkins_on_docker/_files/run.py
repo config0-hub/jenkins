@@ -52,8 +52,9 @@ def run(stackargs):
     # Add default variables
     stack.parse.add_required(key="hostname")
     stack.parse.add_required(key="ssh_key_name")
-    stack.parse.add_required(key="publish_private_key",
-                             default="null")
+    stack.parse.add_optional(key="publish_private_key",
+                             default=False,
+                             types="bool")
 
     # Add execgroup
     stack.add_execgroup("config0-hub:::jenkins::on_docker")
