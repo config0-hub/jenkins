@@ -2,10 +2,10 @@
 
 The `on_docker` execgroup uses the Ansible wrapper, which runs `install.yml`
 on localhost, not over SSH to `hostname`. The playbook installs Docker and
-starts Jenkins with Docker Compose. The stack publishes the hostname,
+starts Jenkins with Docker Compose. The workflow publishes the hostname,
 public IP address, Jenkins URL and admin username on the run page.
 
-The stack reads `private_key` from the named `ssh_key_pair` or `ssh_public_key`
+The workflow reads `private_key` from the named `ssh_key_pair` or `ssh_public_key`
 record. A record with only `private_key_ssm_path` cannot supply that field.
 
 The playbook reads `/var/lib/jenkins/secrets/initialAdminPassword` on the host running Ansible. The URL on the run page uses `hostname`'s public IP, which may point to a different host.

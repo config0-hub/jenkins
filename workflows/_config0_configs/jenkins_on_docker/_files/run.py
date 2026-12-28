@@ -15,65 +15,65 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """
 
-def _get_public_ip(stack):
+def _get_public_ip(workflow):
 
     _lookup = {"must_exists": True,
                "must_be_one": True,
                "resource_type": "server",
-               "hostname": stack.hostname}
+               "hostname": workflow.hostname}
 
-    return list(stack.get_resource(**_lookup))[0]["public_ip"]
+    return list(workflow.get_resource(**_lookup))[0]["public_ip"]
 
 
-def _get_private_key_hash(stack):
+def _get_private_key_hash(workflow):
 
     # No ssh_key_pair row is the expected miss that falls through to the
     # ssh_public_key row, which must exist.
-    rows = stack.get_resource(resource_type="ssh_key_pair",
-                              name=stack.ssh_key_name)
+    rows = workflow.get_resource(resource_type="ssh_key_pair",
+                                 name=workflow.ssh_key_name)
 
     if not rows:
-        rows = stack.get_resource(must_exists=True,
-                                  resource_type="ssh_public_key",
-                                  name=stack.ssh_key_name)
+        rows = workflow.get_resource(must_exists=True,
+                                     resource_type="ssh_public_key",
+                                     name=workflow.ssh_key_name)
 
     private_key = rows[0]["private_key"]
 
-    return stack.serialize(private_key, json=False)
+    return workflow.serialize(private_key, json=False)
 
 
-def run(stackargs):
+def run(workflowargs):
 
     import json
 
-    # instantiate authoring stack
-    stack = newStack(stackargs)
+    # instantiate authoring workflow
+    workflow = newWorkflow(workflowargs)
 
     # Add default variables
-    stack.parse.add_required(key="hostname")
-    stack.parse.add_required(key="ssh_key_name")
-    stack.parse.add_optional(key="publish_private_key",
-                             default=False,
-                             types="bool")
+    workflow.parse.add_required(key="hostname")
+    workflow.parse.add_required(key="ssh_key_name")
+    workflow.parse.add_optional(key="publish_private_key",
+                                default=False,
+                                types="bool")
 
     # Add execgroup
-    stack.add_execgroup("config0-hub:::jenkins::on_docker")
+    workflow.add_execgroup("config0-hub:::jenkins::on_docker")
 
     # Initialize
-    stack.init_variables()
-    stack.init_execgroups()
+    workflow.init_variables()
+    workflow.init_execgroups()
 
-    public_ip = _get_public_ip(stack)
-    _private_key_hash = _get_private_key_hash(stack)
+    public_ip = _get_public_ip(workflow)
+    _private_key_hash = _get_private_key_hash(workflow)
 
     # generate stateful id
-    stateful_id = stack.random_id(size=10)
+    stateful_id = workflow.random_id(size=10)
 
     env_vars = {
         "STATEFUL_ID": stateful_id,
         "ANSIBLE_DIR": "var/tmp/ansible",
         "ANS_VAR_private_key": _private_key_hash,  # expects base64 string
-        "ANS_VAR_hosts": stack.serialize(json.dumps({"all": [public_ip]}), json=False),
+        "ANS_VAR_hosts": workflow.serialize(json.dumps({"all": [public_ip]}), json=False),
         "ANS_VAR_exec_ymls": "install.yml",
         "ANSIBLE_EXEC_YMLS": "install.yml"
     }
@@ -86,19 +86,19 @@ def run(stackargs):
         "stateful_id": stateful_id
     }
 
-    stack.on_docker.insert(**inputargs)
+    workflow.on_docker.insert(**inputargs)
 
     # publish variables
     _publish_vars = {
-        "hostname": stack.hostname,
+        "hostname": workflow.hostname,
         "jenkins_ipaddress": public_ip,
         "jenkins_url": f"https://{public_ip}",
         "jenkins_user": "admin"
     }
 
-    if stack.publish_private_key:
+    if workflow.publish_private_key:
         _publish_vars["private_key_b64"] = _private_key_hash
 
-    stack.output_to_ui(_publish_vars)
+    workflow.output_to_ui(_publish_vars)
 
-    return stack.get_results()
+    return workflow.get_results()
