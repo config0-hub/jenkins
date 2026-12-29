@@ -42,38 +42,31 @@ def _get_private_key_hash(workflow):
     return workflow.serialize(private_key, json=False)
 
 
-def run(workflowargs):
+def run(wf):
 
     import json
 
-    # instantiate authoring workflow
-    workflow = newWorkflow(workflowargs)
-
     # Add default variables
-    workflow.parse.add_required(key="hostname")
-    workflow.parse.add_required(key="ssh_key_name")
-    workflow.parse.add_optional(key="publish_private_key",
-                                default=False,
-                                types="bool")
+    wf.required("hostname")
+    wf.required("ssh_key_name")
+    publish_private_key = wf.optional("publish_private_key",
+                                      default=False,
+                                      types="bool")
 
     # Add execgroup
-    workflow.add_execgroup("config0-hub:::jenkins::on_docker")
+    wf.add_execgroup("config0-hub:::jenkins::on_docker")
 
-    # Initialize
-    workflow.init_variables()
-    workflow.init_execgroups()
-
-    public_ip = _get_public_ip(workflow)
-    _private_key_hash = _get_private_key_hash(workflow)
+    public_ip = _get_public_ip(wf)
+    _private_key_hash = _get_private_key_hash(wf)
 
     # generate stateful id
-    stateful_id = workflow.random_id(size=10)
+    stateful_id = wf.random_id(size=10)
 
     env_vars = {
         "STATEFUL_ID": stateful_id,
         "ANSIBLE_DIR": "var/tmp/ansible",
         "ANS_VAR_private_key": _private_key_hash,  # expects base64 string
-        "ANS_VAR_hosts": workflow.serialize(json.dumps({"all": [public_ip]}), json=False),
+        "ANS_VAR_hosts": wf.serialize(json.dumps({"all": [public_ip]}), json=False),
         "ANS_VAR_exec_ymls": "install.yml",
         "ANSIBLE_EXEC_YMLS": "install.yml"
     }
@@ -86,19 +79,17 @@ def run(workflowargs):
         "stateful_id": stateful_id
     }
 
-    workflow.on_docker.insert(**inputargs)
+    wf.execgroups.on_docker.insert(**inputargs)
 
     # publish variables
     _publish_vars = {
-        "hostname": workflow.hostname,
+        "hostname": wf.vars.hostname,
         "jenkins_ipaddress": public_ip,
         "jenkins_url": f"https://{public_ip}",
         "jenkins_user": "admin"
     }
 
-    if workflow.publish_private_key:
+    if publish_private_key:
         _publish_vars["private_key_b64"] = _private_key_hash
 
-    workflow.output_to_ui(_publish_vars)
-
-    return workflow.get_results()
+    wf.output_to_ui(_publish_vars)
